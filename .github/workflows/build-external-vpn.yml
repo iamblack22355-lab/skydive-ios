@@ -1,0 +1,31 @@
+name: Build Skydive External VPN
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and extract source
+        run: |
+          echo "16303efafb1b2ce78a292f19cd7e939a5318cd47d3ebd8a0f287b99c77a3636c  skydive-external-vpn-source.zip" | shasum -a 256 -c
+          unzip -q skydive-external-vpn-source.zip -d "$RUNNER_TEMP/skydive"
+      - name: Prepare tools
+        run: |
+          brew install xcodegen ripgrep
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o /tmp/rustup-init.sh
+            sh /tmp/rustup-init.sh -y --profile minimal --no-modify-path
+          fi
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: Build unsigned IPA
+        run: bash Scripts/build-macos.sh
+        working-directory: ${{ runner.temp }}/skydive/skydive-external-vpn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skydive-external-vpn-unsigned
+          path: ${{ runner.temp }}/skydive/skydive-external-vpn/.build/cell-use-demo-unsigned.ipa
+          if-no-files-found: error
