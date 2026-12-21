@@ -1,6 +1,11 @@
 name: Build Skydive External VPN
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-external-vpn.yml'
+      - 'build-request.txt'
 permissions:
   contents: read
 jobs:
